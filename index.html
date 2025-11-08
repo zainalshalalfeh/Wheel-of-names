@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>عجلة الأسماء - Spin The Wheel</title>
+  <style>
+    body { margin:0; font-family:'Segoe UI', Tahoma, sans-serif; background: #0f172a; color: #fff; display:flex; flex-direction:column; align-items:center; justify-content:flex-start; padding:20px; }
+    h1 { text-align:center; font-size:2rem; margin-bottom:10px; color:#38bdf8; text-shadow: 0 0 10px #06b6d4; }
+    #wheel-container { position:relative; width:500px; height:500px; margin-top:20px; border-radius:50%; box-shadow:0 10px 30px rgba(0,0,0,0.5); background:linear-gradient(145deg,#1e293b,#0f172a); }
+    canvas { border-radius:50%; }
+    #controls { margin-top:20px; display:flex; gap:15px; flex-wrap:wrap; justify-content:center; }
+    button { padding:12px 18px; border:none; border-radius:12px; background:#38bdf8; color:#0f172a; font-weight:bold; font-size:1rem; cursor:pointer; transition: transform 0.2s, background 0.2s; }
+    button:hover { transform: scale(1.05); background:#06b6d4; }
+    textarea { width:350px; height:180px; padding:12px; border-radius:12px; border:none; resize:none; font-size:1rem; color:#0f172a; background:#e0f2fe; }
+    #result { margin-top:20px; font-size:1.5rem; font-weight:bold; color:#facc15; text-shadow: 0 0 5px #fde047; }
+  </style>
+</head>
+<body>
+  <h1>عجلة الأسماء</h1>
+  <textarea id="names" placeholder="اكتب أسماء الطالبات، سطر لكل اسم"></textarea>
+  <div id="controls">
+    <button id="importNames">استيراد</button>
+    <button id="spin">دوران!</button>
+    <button id="clear">مسح</button>
+  </div>
+  <div id="wheel-container">
+    <canvas id="wheel" width="500" height="500"></canvas>
+  </div>
+  <div id="result">النتيجة: —</div>
+
+  <script>
+    const canvas = document.getElementById('wheel');
+    const ctx = canvas.getContext('2d');
+    const namesTextarea = document.getElementById('names');
+    const spinBtn = document.getElementById('spin');
+    const importBtn = document.getElementById('importNames');
+    const clearBtn = document.getElementById('clear');
+    const resultDiv = document.getElementById('result');
+
+    let names = [];
+    let colors = [];
+    let rotation = 0;
+    let angularVelocity = 0;
+    let spinning = false;
+
+    function rebuildColors(){
+      colors = names.map((_,i)=>`hsl(${(i*360/names.length)} 80% 60%)`);
+    }
+
+    function drawWheel(){
+      const cx = canvas.width/2;
+      const cy = canvas.height/2;
+      const r = Math.min(cx,cy)-20;
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      if(names.length===0){
+        ctx.fillStyle='#fff';
+        ctx.font='20px sans-serif';
+        ctx.textAlign='center';
+        ctx.fillText('أضف أسماء ثم اضغط استيراد',cx,cy);
+        return;
+      }
+      const slice = (Math.PI*2)/names.length;
+      for(let i=0;i<names.length;i++){
+        const start = rotation + i*slice;
+        const end = start + slice;
+        ctx.beginPath(); ctx.moveTo(cx,cy); ctx.arc(cx,cy,r,start,end); ctx.closePath(); ctx.fillStyle = colors[i]; ctx.fill();
+        ctx.save(); ctx.translate(cx,cy); ctx.rotate(start + slice/2);
+        ctx.textAlign = 'right'; ctx.fillStyle='#0f172a'; ctx.font='16px sans-serif'; ctx.fillText(names[i], r-15, 5);
+        ctx.restore();
+      }
+    }
+
+    function animate(){
+      if(!spinning) return;
+      angularVelocity *= 0.97;
+      rotation += angularVelocity;
+      if(Math.abs(angularVelocity)<0.001){
+        spinning=false;
+        angularVelocity=0;
+        onSpinEnd();
+      }
+      drawWheel();
+      requestAnimationFrame(animate);
+    }
+
+    function onSpinEnd(){
+      const normalized = ((rotation % (Math.PI*2)) + Math.PI*2) % (Math.PI*2);
+      const slice = (Math.PI*2)/names.length;
+      const idx = Math.floor(( (Math.PI*2 - normalized + slice/2) % (Math.PI*2)) / slice);
+      resultDiv.textContent = 'النتيجة: ' + (names[idx] || '—');
+      drawWheel();
+    }
+
+    importBtn.addEventListener('click', ()=>{
+      const lines = namesTextarea.value.split('\n').map(s=>s.trim()).filter(Boolean);
+      names = lines;
+      rebuildColors();
+      drawWheel();
+    });
+
+    clearBtn.addEventListener('click', ()=>{
+      names=[];
+      drawWheel();
+      resultDiv.textContent='النتيجة: —';
+    });
+
+    spinBtn.addEventListener('click', ()=>{
+      if(names.length===0) return alert('أضف أسماء أولاً');
+      angularVelocity = 0.5 + Math.random()*0.5;
+      spinning=true;
+      resultDiv.textContent='النتيجة: ...';
+      animate();
+    });
+
+    drawWheel();
+  </script>
+</body>
+</html>
+
+
